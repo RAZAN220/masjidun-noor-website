@@ -17,6 +17,8 @@ app.use(cors({
 }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
+app.use('/api/prayer-times', require('./routes/prayerRoutes'));
+
 app.use('/api', (req, res, next) => {
   if (mongoose.connection.readyState !== 1) {
     return res.status(503).json({
@@ -29,7 +31,6 @@ app.use('/api', (req, res, next) => {
 });
 
 app.use('/api/masjid', require('./routes/masjidRoutes'));
-app.use('/api/prayer-times', require('./routes/prayerRoutes'));
 app.use('/api/announcements', require('./routes/announcementRoutes'));
 app.use('/api/gallery', require('./routes/galleryRoutes'));
 app.use('/api/donation-info', require('./routes/donationRoutes'));

@@ -13,7 +13,7 @@ export default function Navbar() {
     <header className="navbar">
       <div className="container nav-inner">
         <Link className="brand" to="/" onClick={() => setOpen(false)}>
-          <span className="brand-mark">MN</span>
+          <img className="brand-mark" src="/masjidun-noor-logo.png" alt="Masjidun Noor logo" />
           <span><strong>Masjidun Noor</strong><small>Jumma Masjid</small></span>
         </Link>
         <button className="menu-button" aria-label="Toggle navigation" aria-expanded={open} onClick={() => setOpen(!open)}>

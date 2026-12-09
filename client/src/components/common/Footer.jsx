@@ -20,7 +20,7 @@ export default function Footer() {
           <h4>Contact</h4>
           <p><MapPin size={16} /> Poovarasankulam, Murunkan</p>
           <p><Phone size={16} /> Contact details to be added</p>
-          <p><Mail size={16} /> Official email to be added</p>
+          <p><Mail size={16} /> <a href="mailto:masjudunnoorjummamasjid@gmail.com">masjudunnoorjummamasjid@gmail.com</a></p>
         </div>
       </div>
       <div className="container footer-bottom">© {new Date().getFullYear()} Masjidun Noor Jumma Masjid</div>

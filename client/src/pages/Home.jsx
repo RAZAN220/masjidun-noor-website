@@ -18,6 +18,22 @@ export default function Home() {
     });
   }, []);
 
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const now = new Date();
+  const monthName = monthNames[now.getMonth()];
+  const todayEntry = prayer?.monthlyPrayerTimes?.[monthName]?.find(
+    (item) => Number(item.date.split('-')[0]) === now.getDate()
+  );
+  const todayTimes = todayEntry ? [
+    ['Fajr', todayEntry.fajr],
+    ['Sunrise', todayEntry.sunrise],
+    ['Dhuhr', todayEntry.luhr],
+    ['Asr (Shafi)', todayEntry.asr_shafie],
+    ['Asr (Hanafi)', todayEntry.asr_hanafi],
+    ['Maghrib', todayEntry.magrib],
+    ['Isha', todayEntry.isha]
+  ] : null;
+
   return (
     <>
       <Helmet><title>Masjidun Noor | Official Mosque Website</title><meta name="description" content="Official website of Masjidun Noor Jumma Masjid in Poovarasankulam, Murunkan, Sri Lanka." /></Helmet>
@@ -44,7 +60,7 @@ export default function Home() {
             <div className="card-heading"><div><Clock /><span>Local Prayer Times</span></div><Link to="/prayer-times">View all</Link></div>
             {loading ? <Loading label="Loading prayer times" /> : prayer ? (
               <div className="mini-prayers">
-                {['fajr','dhuhr','asr','maghrib','isha'].map((name) => <div key={name}><span>{name}</span><strong>{prayer[name]}</strong></div>)}
+                {todayTimes ? todayTimes.map(([name, time]) => <div key={name}><span>{name}</span><strong>{time}</strong></div>) : <p className="muted">Today's timetable is not available.</p>}
               </div>
             ) : <p className="muted">Mosque-provided timings are not available yet.</p>}
           </article>
