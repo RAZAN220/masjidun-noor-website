@@ -4,7 +4,8 @@ import { Menu, X } from 'lucide-react';
 
 const links = [
   ['/', 'Home'], ['/about', 'About Us'], ['/prayer-times', 'Prayer Times'],
-  ['/announcements', 'Announcements'], ['/gallery', 'Gallery'], ['/contact', 'Contact']
+  ['/announcements', 'Announcements'], ['/gallery', 'Gallery'], ['/contact', 'Contact'],
+  ['/admin', 'Admin']
 ];
 
 export default function Navbar() {

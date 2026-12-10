@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { Copy, Check, MessageCircle, Landmark } from 'lucide-react';
 import api from '../services/api';
 import Loading from '../components/common/Loading';
+import Reveal from '../components/common/Reveal';
 
 const purposes = ['Masjid Maintenance','Electricity and Water Bills','Mosque Development','Religious and Educational Activities','Community Support'];
 
@@ -21,7 +22,7 @@ export default function Donate() {
     <>
       <Helmet><title>Donate | Masjidun Noor</title><meta name="description" content="Support Masjidun Noor through official manual bank transfer details." /></Helmet>
       <section className="page-header"><div className="container"><span className="eyebrow">Support Our Masjid</span><h1>Support Masjidun Noor</h1><p>Your generous contributions help maintain our Masjid and support our community.</p></div></section>
-      <section className="section"><div className="container donation-layout">
+      <section className="section"><Reveal className="container donation-layout">
         <div><span className="eyebrow dark">Donation Purposes</span><h2>Where your support helps</h2><div className="purpose-list">{purposes.map((purpose) => <div key={purpose}><Check size={17} /><span>{purpose}</span></div>)}</div></div>
         <article className="bank-card">
           {loading ? <Loading /> : <>
@@ -37,7 +38,7 @@ export default function Donate() {
             <small>This website does not collect payments or process card information. A transfer is only acknowledged by the bank or the official Masjid committee.</small>
           </>}
         </article>
-      </div></section>
+      </Reveal></section>
     </>
   );
 }
