@@ -127,7 +127,7 @@ The Website Admin page is available at `/admin`. It uses the committee administr
 | GET | `/api/gallery/:id/photo` | View the photo of an approved gallery entry |
 | GET | `/api/donation-info` | Donation and bank information |
 
-Only committee administrators can create announcements; new announcements are published immediately after an authenticated admin submits the form. Admin login attempts and creation requests are rate-limited. Configure `ANNOUNCEMENT_ADMIN_USERNAME`, `ANNOUNCEMENT_ADMIN_PASSWORD` (at least 12 characters), and `ANNOUNCEMENT_ADMIN_SESSION_SECRET` (a randomly generated secret of at least 32 characters) in `server/.env`. Keep credentials private and out of source control. The login issues an eight-hour signed session. Generate a session secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+Only committee administrators can create announcements; new announcements are published immediately after an authenticated admin submits the form. Admin login attempts, password reset requests, and creation requests are rate-limited. Configure `ANNOUNCEMENT_ADMIN_USERNAME`, `ANNOUNCEMENT_ADMIN_PASSWORD` (at least 12 characters; used only to initialize the MongoDB admin credential), `ANNOUNCEMENT_ADMIN_EMAIL`, `ANNOUNCEMENT_ADMIN_SESSION_SECRET` (a randomly generated secret of at least 32 characters), and `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` in `server/.env`. Use the admin's registered email for `ANNOUNCEMENT_ADMIN_EMAIL`; SMTP settings are required to send OTP emails. Keep SMTP credentials private and out of source control. The login issues an eight-hour signed session, and resetting the password revokes existing sessions. Generate a session secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 
 Committee administrators can edit and delete published announcements from the Announcement Administration panel. Edits can update the title, category, description, expiry date, and optional attachment.
 
@@ -151,7 +151,7 @@ Authorized committee members should enter verified values in MongoDB. Missing va
 ## Deployment
 
 - Deploy the `client` directory to a static host and set `VITE_API_URL` to the production API URL.
-- Deploy `server` to a Node.js host and configure `MONGO_URI`, `CLIENT_URL`, `PORT` and `NODE_ENV=production`.
+- Deploy `server` to a Node.js host and configure `MONGO_URI`, `CLIENT_URL`, `PORT`, `NODE_ENV=production`, the `ANNOUNCEMENT_ADMIN_*` variables, and all `SMTP_*` variables in the host's secret environment settings (for example, Render Environment). Never put SMTP credentials in client-side environment variables.
 - Configure the frontend host for SPA fallback to `index.html`.
 - Add HTTPS and a reverse proxy if serving both applications from one domain.
 

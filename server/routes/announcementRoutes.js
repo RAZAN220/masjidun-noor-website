@@ -15,7 +15,12 @@ const {
 } = require('../controllers/announcementController');
 const { requireAnnouncementAdmin } = require('../middleware/announcementAdmin');
 const { uploadAnnouncementAttachment } = require('../middleware/announcementUpload');
-const { loginAnnouncementAdmin } = require('../controllers/announcementAdminController');
+const {
+  loginAnnouncementAdmin,
+  requestAnnouncementAdminPasswordReset,
+  verifyAnnouncementAdminOtp,
+  resetAnnouncementAdminPassword
+} = require('../controllers/announcementAdminController');
 const router = express.Router();
 const limitAnnouncementAdminLogins = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -25,6 +30,36 @@ const limitAnnouncementAdminLogins = rateLimit({
   message: {
     success: false,
     message: 'Too many administrator login attempts. Please try again later.'
+  }
+});
+const limitPasswordResetRequests = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many password reset requests from this connection. Wait 15 minutes before trying again.'
+  }
+});
+const limitPasswordResetVerifications = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many OTP verification requests. Please try again later.'
+  }
+});
+const limitPasswordResets = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many password reset attempts. Please try again later.'
   }
 });
 const limitAnnouncementSubmissions = rateLimit({
@@ -39,6 +74,9 @@ const limitAnnouncementSubmissions = rateLimit({
 });
 router.get('/', getAnnouncements);
 router.post('/admin/login', limitAnnouncementAdminLogins, loginAnnouncementAdmin);
+router.post('/admin/password/forgot', limitPasswordResetRequests, requestAnnouncementAdminPasswordReset);
+router.post('/admin/password/verify', limitPasswordResetVerifications, verifyAnnouncementAdminOtp);
+router.post('/admin/password/reset', limitPasswordResets, resetAnnouncementAdminPassword);
 router.get('/admin/published', requireAnnouncementAdmin, getAdminAnnouncements);
 router.post('/', requireAnnouncementAdmin, limitAnnouncementSubmissions, uploadAnnouncementAttachment, createAnnouncement);
 router.patch('/admin/:id', requireAnnouncementAdmin, limitAnnouncementSubmissions, uploadAnnouncementAttachment, updateAnnouncement);

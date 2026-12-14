@@ -113,6 +113,23 @@ main { min-height: 60vh; }
 .site-admin-login { grid-template-columns: 1fr; max-width: 560px; margin: 0 auto; }
 .site-admin-login h2 { text-align: center; }
 .site-admin-login .button { width: 100%; justify-content: center; }
+.admin-password-field { min-width: 0; }
+.admin-password-control { position: relative; display: block; min-width: 0; }
+.admin-password-control input { padding-right: 46px; }
+.admin-password-toggle { position: absolute; top: 50%; right: 8px; display: grid; width: 34px; height: 34px; place-items: center; transform: translateY(-50%); border: 0; border-radius: 4px; background: transparent; color: #64736a; cursor: pointer; }
+.admin-password-toggle:hover { background: #f0f4f1; color: var(--green); }
+.admin-password-toggle:focus-visible, .admin-auth-link:focus-visible { outline: 2px solid var(--green-2); outline-offset: 2px; }
+.admin-auth-link { border: 0; padding: 4px 0; background: transparent; color: var(--green); font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+.admin-auth-link:disabled { color: #788179; cursor: wait; }
+.admin-forgot-link { justify-self: end; }
+.admin-auth-wide, .admin-auth-message, .admin-recovery-description { grid-column: 1 / -1; }
+.admin-auth-wide { width: 100%; justify-content: center; }
+.admin-recovery-description { margin: 0; color: #69736d; line-height: 1.5; }
+.admin-auth-message { min-width: 0; }
+.admin-login-form .admin-auth-link { flex: 1 1 100%; }
+.admin-login-form .admin-auth-wide, .admin-login-form .admin-auth-message, .admin-login-form .admin-recovery-description { flex: 1 1 100%; }
+.admin-login-form .admin-forgot-link { flex: 1 1 100%; }
+.announcement-admin-form.admin-login-form h2 { flex: 1 1 100%; }
 .site-admin-members { display: grid; gap: 14px; min-width: 0; }
 .site-admin-members-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .site-admin-members-heading h3 { margin: 0; color: var(--green); font-family: Georgia, serif; font-size: 21px; }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import api from '../services/api';
+import AnnouncementAdminLogin from '../components/admin/AnnouncementAdminLogin';
 import Loading from '../components/common/Loading';
 import { defaultCommitteeMembers } from '../components/committee/CommitteeMembers';
 import Reveal from '../components/common/Reveal';
@@ -28,8 +29,6 @@ const initialDonationInfo = {
 const getErrorMessage = (error, fallback) => error.response?.data?.message || fallback;
 
 export default function Admin() {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
   const [adminToken, setAdminToken] = useState('');
   const [loginLoading, setLoginLoading] = useState(false);
   const [settingsLoading, setSettingsLoading] = useState(false);
@@ -83,8 +82,7 @@ export default function Admin() {
     }
   };
 
-  const loginAdmin = async (event) => {
-    event.preventDefault();
+  const loginAdmin = async ({ username, password }) => {
     setLoginLoading(true);
     setAdminError('');
     try {
@@ -94,8 +92,6 @@ export default function Admin() {
       });
       const token = response.data.data.token;
       setAdminToken(token);
-      setUsername('');
-      setPassword('');
       await loadSettings(token);
     } catch (error) {
       setAdminError(getErrorMessage(error, 'Administrator sign-in failed.'));
@@ -231,22 +227,15 @@ export default function Admin() {
       </section>
       <section className="section site-admin-section">
         <Reveal className="container site-admin-container">
-          {adminError && <p className="form-message error" role="alert">{adminError}</p>}
+          {adminToken && adminError && <p className="form-message error" role="alert">{adminError}</p>}
           {!adminToken ? (
-            <form className="announcement-form site-admin-login" onSubmit={loginAdmin}>
-              <h2>Administrator sign in</h2>
-              <label>
-                Administrator email
-                <input type="email" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required />
-              </label>
-              <label>
-                Password
-                <input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
-              </label>
-              <button className="button green announcement-form-wide" type="submit" disabled={loginLoading}>
-                {loginLoading ? 'Signing in…' : 'Sign in'}
-              </button>
-            </form>
+            <AnnouncementAdminLogin
+              className="announcement-form site-admin-login"
+              loading={loginLoading}
+              loginError={adminError}
+              onLogin={loginAdmin}
+              submitLabel="Sign in"
+            />
           ) : settingsLoading ? <Loading label="Loading website settings" /> : !settingsLoaded ? (
             <button className="button green" type="button" onClick={() => loadSettings(adminToken)}>Retry loading settings</button>
           ) : (

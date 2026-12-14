@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Check, FileDown, LockKeyhole, Send } from 'lucide-react';
 import api from '../services/api';
+import AnnouncementAdminLogin from '../components/admin/AnnouncementAdminLogin';
 import ErrorMessage from '../components/common/ErrorMessage';
 import Loading from '../components/common/Loading';
 import Reveal from '../components/common/Reveal';
@@ -18,8 +19,6 @@ export default function Announcements() {
   const [submitting, setSubmitting] = useState(false);
   const [submissionMessage, setSubmissionMessage] = useState('');
   const [submissionError, setSubmissionError] = useState('');
-  const [adminUsernameInput, setAdminUsernameInput] = useState('');
-  const [adminPasswordInput, setAdminPasswordInput] = useState('');
   const [adminToken, setAdminToken] = useState('');
   const [pendingItems, setPendingItems] = useState([]);
   const [adminItems, setAdminItems] = useState([]);
@@ -98,8 +97,7 @@ export default function Announcements() {
     }
   };
 
-  const loginAdmin = async (event) => {
-    event.preventDefault();
+  const loginAdmin = async ({ username, password }) => {
     setAdminLoading(true);
     setAdminError('');
     setAdminToken('');
@@ -107,13 +105,11 @@ export default function Announcements() {
     setAdminItems([]);
     try {
       const loginResponse = await api.post('/announcements/admin/login', {
-        username: adminUsernameInput.trim(),
-        password: adminPasswordInput
+        username,
+        password
       });
       const token = loginResponse.data.data.token;
       setAdminToken(token);
-      setAdminUsernameInput('');
-      setAdminPasswordInput('');
       try {
         const headers = { Authorization: `Bearer ${token}` };
         const [pendingResponse, publishedResponse] = await Promise.all([
@@ -126,7 +122,6 @@ export default function Announcements() {
         setAdminError(getErrorMessage(error, 'You are signed in, but pending announcements could not be loaded.'));
       }
     } catch (error) {
-      setAdminPasswordInput('');
       setAdminError(getErrorMessage(error, 'Administrator sign-in failed.'));
     } finally {
       setAdminLoading(false);
@@ -311,29 +306,11 @@ export default function Announcements() {
               <h2>Announcement Administration</h2>
             </div>
             {!adminToken ? (
-              <form className="announcement-admin-form" onSubmit={loginAdmin}>
-                <label htmlFor="announcement-admin-username">Administrator email</label>
-                <input
-                  id="announcement-admin-username"
-                  type="email"
-                  autoComplete="username"
-                  value={adminUsernameInput}
-                  onChange={(event) => setAdminUsernameInput(event.target.value)}
-                  required
-                />
-                <label htmlFor="announcement-admin-password">Administrator password</label>
-                <input
-                  id="announcement-admin-password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={adminPasswordInput}
-                  onChange={(event) => setAdminPasswordInput(event.target.value)}
-                  required
-                />
-                <button className="button green" type="submit" disabled={adminLoading}>
-                  <LockKeyhole size={17} /> {adminLoading ? 'Signing in…' : 'Log in'}
-                </button>
-              </form>
+              <AnnouncementAdminLogin
+                className="announcement-admin-form"
+                loading={adminLoading}
+                onLogin={loginAdmin}
+              />
             ) : (
               <>
                 <div className="announcement-admin-session">

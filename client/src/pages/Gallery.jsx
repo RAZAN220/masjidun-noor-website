@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Check, ImagePlus, LockKeyhole, Pencil, Send, Trash2 } from 'lucide-react';
 import api from '../services/api';
+import AnnouncementAdminLogin from '../components/admin/AnnouncementAdminLogin';
 import ErrorMessage from '../components/common/ErrorMessage';
 import Loading from '../components/common/Loading';
 import ImageLightbox from '../components/gallery/ImageLightbox';
@@ -25,8 +26,6 @@ export default function Gallery() {
   const [uploadMessage, setUploadMessage] = useState('');
   const [uploadError, setUploadError] = useState('');
   const [showAdminPanel, setShowAdminPanel] = useState(false);
-  const [adminUsernameInput, setAdminUsernameInput] = useState('');
-  const [adminPasswordInput, setAdminPasswordInput] = useState('');
   const [adminToken, setAdminToken] = useState('');
   const [pendingItems, setPendingItems] = useState([]);
   const [adminLoading, setAdminLoading] = useState(false);
@@ -111,21 +110,18 @@ export default function Gallery() {
     }
   };
 
-  const loginAdmin = async (event) => {
-    event.preventDefault();
+  const loginAdmin = async ({ username, password }) => {
     setAdminLoading(true);
     setAdminError('');
     setAdminToken('');
     setPendingItems([]);
     try {
       const response = await api.post('/announcements/admin/login', {
-        username: adminUsernameInput.trim(),
-        password: adminPasswordInput
+        username,
+        password
       });
       const token = response.data.data.token;
       setAdminToken(token);
-      setAdminUsernameInput('');
-      setAdminPasswordInput('');
       try {
         const pendingResponse = await api.get('/gallery/admin/pending', {
           headers: { Authorization: `Bearer ${token}` }
@@ -135,7 +131,6 @@ export default function Gallery() {
         setAdminError(getErrorMessage(error, 'You are signed in, but pending photographs could not be loaded.'));
       }
     } catch (error) {
-      setAdminPasswordInput('');
       setAdminError(getErrorMessage(error, 'Administrator sign-in failed.'));
     } finally {
       setAdminLoading(false);
@@ -316,19 +311,11 @@ export default function Gallery() {
                 <h2>Photo submissions</h2>
               </div>
               {!adminToken ? (
-                <form className="announcement-admin-form" onSubmit={loginAdmin}>
-                  <label>
-                    Administrator email
-                    <input type="email" autoComplete="username" value={adminUsernameInput} onChange={(event) => setAdminUsernameInput(event.target.value)} required />
-                  </label>
-                  <label>
-                    Administrator password
-                    <input type="password" autoComplete="current-password" value={adminPasswordInput} onChange={(event) => setAdminPasswordInput(event.target.value)} required />
-                  </label>
-                  <button className="button green" type="submit" disabled={adminLoading}>
-                    <LockKeyhole size={17} /> {adminLoading ? 'Signing in…' : 'Log in'}
-                  </button>
-                </form>
+                <AnnouncementAdminLogin
+                  className="announcement-admin-form"
+                  loading={adminLoading}
+                  onLogin={loginAdmin}
+                />
               ) : (
                 <>
                   <div className="announcement-admin-session">
