@@ -22,7 +22,7 @@
     "mongoose": "^9.13.3",
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
-    "nodemailer": "^10.6.7"
+    "resend": "^6.45.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

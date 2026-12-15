@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
-const nodemailer = require('nodemailer');
+const { Resend } = require('resend');
 const AnnouncementAdmin = require('../models/AnnouncementAdmin');
 const AnnouncementPasswordReset = require('../models/AnnouncementPasswordReset');
 const { getAnnouncementAdminConfig } = require('../config/announcementAdmin');
@@ -13,6 +13,7 @@ const {
 
 const GENERIC_RESET_MESSAGE = 'If the address matches the administrator account, an OTP has been sent.';
 const INVALID_OTP_MESSAGE = 'The OTP is invalid or expired. Request a new OTP and try again.';
+const PASSWORD_RECOVERY_EMAIL = 'masjidunnoorjummamasjid@gmail.com';
 
 const secureEqual = (value, expected) => {
   const valueHash = crypto.createHash('sha256').update(value).digest();
@@ -33,31 +34,17 @@ const isStrongPassword = (password) => password.length >= 12 && password.length 
   /[^A-Za-z0-9]/.test(password)
 ].filter(Boolean).length >= 3;
 
-const createSmtpTransport = () => {
-  const host = process.env.SMTP_HOST?.trim();
-  const port = Number(process.env.SMTP_PORT);
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
-  const from = process.env.SMTP_FROM?.trim();
-  const secure = process.env.SMTP_SECURE;
+const createResendClient = () => {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.RESEND_FROM_EMAIL?.trim();
 
-  if (!host || !Number.isInteger(port) || port < 1 || port > 65535 || !user || !pass || !from || !['true', 'false'].includes(secure)) {
-    const error = new Error('Password recovery is not configured. Set SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, and SMTP_FROM on the backend.');
+  if (!apiKey || !from) {
+    const error = new Error('Password recovery is not configured. Set RESEND_API_KEY and RESEND_FROM_EMAIL on the backend.');
     error.statusCode = 503;
     throw error;
   }
 
-  return {
-    transporter: nodemailer.createTransport({
-      host,
-      port,
-      secure: secure === 'true',
-      requireTLS: secure === 'false',
-      tls: { minVersion: 'TLSv1.2' },
-      auth: { user, pass }
-    }),
-    from
-  };
+  return { resend: new Resend(apiKey), from };
 };
 
 const loginAnnouncementAdmin = async (req, res, next) => {
@@ -103,19 +90,19 @@ const requestAnnouncementAdminPasswordReset = async (req, res, next) => {
 
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   try {
-    const { transporter, from } = createSmtpTransport();
+    const { resend, from } = createResendClient();
     await ensureAnnouncementAdmin(config);
-    if (email !== config.email) {
+    if (email !== PASSWORD_RECOVERY_EMAIL) {
       return res.json({ success: true, message: GENERIC_RESET_MESSAGE });
     }
 
     const now = new Date();
     const otp = crypto.randomInt(0, 1000000).toString().padStart(6, '0');
-    const otpHash = hashOtp(config.email, otp, config.sessionSecret);
+    const otpHash = hashOtp(PASSWORD_RECOVERY_EMAIL, otp, config.sessionSecret);
     let resetRequest;
     try {
       resetRequest = await AnnouncementPasswordReset.findOneAndUpdate({
-        email: config.email,
+        email: PASSWORD_RECOVERY_EMAIL,
         lastSentAt: { $lte: new Date(now.getTime() - 60 * 1000) }
       }, {
         $set: {
@@ -125,7 +112,7 @@ const requestAnnouncementAdminPasswordReset = async (req, res, next) => {
           lastSentAt: now
         },
         $unset: { verifiedAt: 1 },
-        $setOnInsert: { email: config.email }
+        $setOnInsert: { email: PASSWORD_RECOVERY_EMAIL }
       }, {
         upsert: true,
         new: true,
@@ -139,13 +126,14 @@ const requestAnnouncementAdminPasswordReset = async (req, res, next) => {
     }
 
     try {
-      await transporter.sendMail({
+      const { error } = await resend.emails.send({
         from,
-        to: config.email,
+        to: PASSWORD_RECOVERY_EMAIL,
         subject: 'Masjidun Noor administrator password reset',
         text: `Your password reset code is ${otp}. It expires in 5 minutes. If you did not request this, you can ignore this email.`,
         html: `<p>Your Masjidun Noor password reset code is:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">${otp}</p><p>This code expires in 5 minutes. If you did not request this, you can ignore this email.</p>`
       });
+      if (error) throw error;
     } catch (error) {
       console.error(`Administrator password reset email delivery failed (${error.code || error.name || 'unknown error'}).`);
       try {
@@ -170,20 +158,20 @@ const verifyAnnouncementAdminOtp = async (req, res, next) => {
 
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const otp = typeof req.body?.otp === 'string' ? req.body.otp.trim() : '';
-  if (email !== config.email || !/^\d{6}$/.test(otp)) {
+  if (email !== PASSWORD_RECOVERY_EMAIL || !/^\d{6}$/.test(otp)) {
     return res.status(400).json({ success: false, message: INVALID_OTP_MESSAGE });
   }
 
   try {
     const now = new Date();
     const resetRequest = await AnnouncementPasswordReset.findOneAndUpdate({
-      email: config.email,
+      email: PASSWORD_RECOVERY_EMAIL,
       expiresAt: { $gt: now },
       attempts: { $lt: 5 },
       verifiedAt: { $exists: false }
     }, { $inc: { attempts: 1 } }, { new: true });
 
-    if (!resetRequest || !secureEqual(hashOtp(config.email, otp, config.sessionSecret), resetRequest.otpHash)) {
+    if (!resetRequest || !secureEqual(hashOtp(PASSWORD_RECOVERY_EMAIL, otp, config.sessionSecret), resetRequest.otpHash)) {
       return res.status(400).json({ success: false, message: INVALID_OTP_MESSAGE });
     }
 
@@ -220,7 +208,7 @@ const resetAnnouncementAdminPassword = async (req, res, next) => {
   const { email, resetToken, newPassword, confirmPassword } = req.body || {};
   if (
     typeof email !== 'string'
-    || email.trim().toLowerCase() !== config.email
+    || email.trim().toLowerCase() !== PASSWORD_RECOVERY_EMAIL
     || typeof resetToken !== 'string'
     || !/^[a-f0-9]{64}$/i.test(resetToken)
   ) {
@@ -252,7 +240,7 @@ const resetAnnouncementAdminPassword = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'The reset session is invalid or expired. Request a new OTP.' });
     }
 
-    await AnnouncementPasswordReset.deleteOne({ email: config.email });
+    await AnnouncementPasswordReset.deleteOne({ email: PASSWORD_RECOVERY_EMAIL });
     return res.json({ success: true, message: 'Your password has been updated. Please sign in with your new password.' });
   } catch (error) {
     return next(error);
