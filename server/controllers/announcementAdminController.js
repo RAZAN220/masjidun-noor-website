@@ -14,6 +14,8 @@ const {
 const GENERIC_RESET_MESSAGE = 'If the address matches the administrator account, an OTP has been sent.';
 const INVALID_OTP_MESSAGE = 'The OTP is invalid or expired. Request a new OTP and try again.';
 const PASSWORD_RECOVERY_EMAIL = 'masjidunnoorjummamasjid@gmail.com';
+const RESEND_TESTING_FROM_EMAIL = 'onboarding@resend.dev';
+const EMAIL_DELIVERY_REJECTED_MESSAGE = 'The password reset email was rejected by the email provider. Check the Resend testing-domain recipient restrictions and try again.';
 
 const secureEqual = (value, expected) => {
   const valueHash = crypto.createHash('sha256').update(value).digest();
@@ -36,15 +38,14 @@ const isStrongPassword = (password) => password.length >= 12 && password.length 
 
 const createResendClient = () => {
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.RESEND_FROM_EMAIL?.trim();
 
-  if (!apiKey || !from) {
-    const error = new Error('Password recovery is not configured. Set RESEND_API_KEY and RESEND_FROM_EMAIL on the backend.');
+  if (!apiKey) {
+    const error = new Error('Password recovery is not configured. Set RESEND_API_KEY on the backend.');
     error.statusCode = 503;
     throw error;
   }
 
-  return { resend: new Resend(apiKey), from };
+  return { resend: new Resend(apiKey), from: RESEND_TESTING_FROM_EMAIL };
 };
 
 const loginAnnouncementAdmin = async (req, res, next) => {
@@ -135,13 +136,19 @@ const requestAnnouncementAdminPasswordReset = async (req, res, next) => {
       });
       if (error) throw error;
     } catch (error) {
-      console.error(`Administrator password reset email delivery failed (${error.code || error.name || 'unknown error'}).`);
+      const errorCode = typeof error?.code === 'string' ? error.code : 'unknown';
+      const errorName = typeof error?.name === 'string' ? error.name : 'unknown';
+      console.error(`Administrator password reset email delivery failed (code=${errorCode}, type=${errorName}).`);
       try {
         await AnnouncementPasswordReset.deleteOne({ _id: resetRequest._id, otpHash });
       } catch (cleanupError) {
-        console.error(`Administrator password reset cleanup failed (${cleanupError.code || cleanupError.name || 'unknown error'}).`);
+        const cleanupErrorCode = typeof cleanupError?.code === 'string' ? cleanupError.code : 'unknown';
+        const cleanupErrorName = typeof cleanupError?.name === 'string' ? cleanupError.name : 'unknown';
+        console.error(`Administrator password reset cleanup failed (code=${cleanupErrorCode}, type=${cleanupErrorName}).`);
       }
-      return res.json({ success: true, message: GENERIC_RESET_MESSAGE });
+      const deliveryError = new Error(EMAIL_DELIVERY_REJECTED_MESSAGE);
+      deliveryError.statusCode = 502;
+      throw deliveryError;
     }
 
     return res.json({ success: true, message: GENERIC_RESET_MESSAGE });
