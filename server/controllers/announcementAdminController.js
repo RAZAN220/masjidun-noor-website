@@ -130,7 +130,9 @@ const requestAnnouncementAdminPasswordReset = async (req, res, next) => {
         const cleanupErrorName = typeof cleanupError?.name === 'string' ? cleanupError.name : 'unknown';
         console.error(`Administrator password reset cleanup failed (code=${cleanupErrorCode}, type=${cleanupErrorName}).`);
       }
-      const deliveryError = new Error(EMAIL_DELIVERY_REJECTED_MESSAGE);
+      const deliveryError = new Error(error?.code === 'EMAILJS_SERVER_API_DISABLED'
+        ? error.message
+        : EMAIL_DELIVERY_REJECTED_MESSAGE);
       deliveryError.statusCode = 502;
       throw deliveryError;
     }

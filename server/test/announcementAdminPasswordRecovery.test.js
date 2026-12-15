@@ -1,6 +1,11 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const emailjsSdk = require('@emailjs/nodejs');
+const {
+  EMAILJS_RECIPIENT_TEMPLATE_VARIABLE,
+  SERVER_API_DISABLED_MESSAGE,
+  sendPasswordResetOtp
+} = require('../services/emailjs');
 const AnnouncementAdmin = require('../models/AnnouncementAdmin');
 const AnnouncementPasswordReset = require('../models/AnnouncementPasswordReset');
 const { verifyPassword } = require('../services/announcementAdminAuth');
@@ -113,4 +118,31 @@ test('completes the backend forgot-password flow with EmailJS delivery', async (
   assert.equal(resetResponse.statusCode, 200);
   assert.equal(resetResponse.body.success, true);
   assert.equal(await verifyPassword('Secure-New-Password-123!', resetPasswordHash), true);
+});
+
+test('maps an EmailJS server-side restriction to a safe delivery error', async (t) => {
+  process.env.EMAILJS_SERVICE_ID = 'test-service';
+  process.env.EMAILJS_TEMPLATE_ID = 'test-template';
+  process.env.EMAILJS_PUBLIC_KEY = 'test-public-key';
+
+  t.mock.method(emailjsSdk.default, 'send', async () => {
+    const error = new Error('API access from server-side environments is disabled.');
+    error.status = 403;
+    throw error;
+  });
+
+  await assert.rejects(
+    sendPasswordResetOtp({
+      toEmail: 'masjidunnoorjummamasjid@gmail.com',
+      otp: '123456',
+      expiresInMinutes: 5
+    }),
+    (error) => {
+      assert.equal(error.statusCode, 502);
+      assert.equal(error.code, 'EMAILJS_SERVER_API_DISABLED');
+      assert.equal(error.message, SERVER_API_DISABLED_MESSAGE);
+      assert.equal(EMAILJS_RECIPIENT_TEMPLATE_VARIABLE, 'to_email');
+      return true;
+    }
+  );
 });
