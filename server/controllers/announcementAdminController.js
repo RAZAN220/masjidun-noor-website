@@ -14,6 +14,7 @@ const {
 const GENERIC_RESET_MESSAGE = 'If the address matches the administrator account, an OTP has been sent.';
 const INVALID_OTP_MESSAGE = 'The OTP is invalid or expired. Request a new OTP and try again.';
 const PASSWORD_RECOVERY_EMAIL = 'masjidunnoorjummamasjid@gmail.com';
+const INVALID_ADMIN_EMAIL_MESSAGE = 'Invalid admin email address. Please enter the registered email address.';
 const EMAIL_DELIVERY_REJECTED_MESSAGE = 'The password reset email could not be delivered. Please try again later.';
 
 const secureEqual = (value, expected) => {
@@ -77,11 +78,12 @@ const requestAnnouncementAdminPasswordReset = async (req, res, next) => {
   }
 
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (email !== PASSWORD_RECOVERY_EMAIL) {
+    return res.status(400).json({ success: false, message: INVALID_ADMIN_EMAIL_MESSAGE });
+  }
+
   try {
     await ensureAnnouncementAdmin(config);
-    if (email !== PASSWORD_RECOVERY_EMAIL) {
-      return res.json({ success: true, message: GENERIC_RESET_MESSAGE });
-    }
 
     const now = new Date();
     const otp = crypto.randomInt(0, 1000000).toString().padStart(6, '0');

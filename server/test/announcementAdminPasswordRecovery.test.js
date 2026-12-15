@@ -96,7 +96,7 @@ test('completes the backend forgot-password flow with EmailJS delivery', async (
   });
 
   const requestResponse = await invoke(requestAnnouncementAdminPasswordReset, {
-    email: 'masjidunnoorjummamasjid@gmail.com'
+    email: '  MASJIDUNNOORJUMMAMASJID@GMAIL.COM  '
   });
   assert.equal(requestResponse.statusCode, 200);
   assert.equal(requestResponse.body.success, true);
@@ -120,6 +120,31 @@ test('completes the backend forgot-password flow with EmailJS delivery', async (
   assert.equal(resetResponse.statusCode, 200);
   assert.equal(resetResponse.body.success, true);
   assert.equal(await verifyPassword('Secure-New-Password-123!', resetPasswordHash), true);
+});
+
+test('rejects an incorrect admin email without generating or storing an OTP', async (t) => {
+  process.env.ANNOUNCEMENT_ADMIN_USERNAME = 'admin';
+  process.env.ANNOUNCEMENT_ADMIN_SESSION_SECRET = 'test-session-secret-that-is-at-least-32-characters';
+
+  t.mock.method(AnnouncementPasswordReset, 'findOneAndUpdate', async () => {
+    assert.fail('OTP must not be stored for an invalid email');
+  });
+  t.mock.method(AnnouncementPasswordReset, 'deleteOne', async () => {
+    assert.fail('OTP cleanup must not run for an invalid email');
+  });
+  t.mock.method(emailjsSdk.default, 'send', async () => {
+    assert.fail('EmailJS must not send an OTP for an invalid email');
+  });
+
+  const response = await invoke(requestAnnouncementAdminPasswordReset, {
+    email: 'other@example.com'
+  });
+
+  assert.equal(response.statusCode, 400);
+  assert.deepEqual(response.body, {
+    success: false,
+    message: 'Invalid admin email address. Please enter the registered email address.'
+  });
 });
 
 test('maps an EmailJS server-side restriction to a safe delivery error', async (t) => {

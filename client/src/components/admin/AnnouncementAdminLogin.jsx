@@ -34,6 +34,8 @@ function PasswordInput({ id, label, value, onChange, autoComplete, minLength }) 
 }
 
 const getErrorMessage = (error, fallback) => error.response?.data?.message || fallback;
+const ADMIN_EMAIL = 'masjidunnoorjummamasjid@gmail.com';
+const INVALID_ADMIN_EMAIL_MESSAGE = 'Invalid admin email address. Please enter the registered email address.';
 const isStrongPassword = (value) => value.length >= 12 && value.length <= 256 && [
   /[a-z]/.test(value),
   /[A-Z]/.test(value),
@@ -91,6 +93,12 @@ export default function AnnouncementAdminLogin({
 
   const sendOtp = async (event) => {
     if (event) event.preventDefault();
+    if (email.trim().toLowerCase() !== ADMIN_EMAIL) {
+      setError(INVALID_ADMIN_EMAIL_MESSAGE);
+      setMessage('');
+      return;
+    }
+
     setRequestLoading(true);
     setError('');
     setMessage('');
@@ -173,11 +181,16 @@ export default function AnnouncementAdminLogin({
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setError('');
+            }}
+            aria-describedby={error ? 'admin-recovery-email-error' : undefined}
+            aria-invalid={Boolean(error)}
             required
           />
         </label>
-        {error && <p className="form-message error admin-auth-message" role="alert">{error}</p>}
+        {error && <p id="admin-recovery-email-error" className="form-message error admin-auth-message" role="alert">{error}</p>}
         {message && <p className="form-message success admin-auth-message" role="status">{message}</p>}
         <button className="button green admin-auth-wide" type="submit" disabled={requestLoading}>
           {requestLoading ? 'Sending code…' : 'Send verification code'}
