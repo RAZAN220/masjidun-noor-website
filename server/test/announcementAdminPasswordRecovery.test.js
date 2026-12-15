@@ -45,6 +45,7 @@ test('completes the backend forgot-password flow with EmailJS delivery', async (
   process.env.EMAILJS_SERVICE_ID = 'test-service';
   process.env.EMAILJS_TEMPLATE_ID = 'test-template';
   process.env.EMAILJS_PUBLIC_KEY = 'test-public-key';
+  process.env.EMAILJS_PRIVATE_KEY = 'test-private-key';
 
   let sentOtp;
   let resetOtpHash;
@@ -88,6 +89,7 @@ test('completes the backend forgot-password flow with EmailJS delivery', async (
     assert.equal(serviceId, 'test-service');
     assert.equal(templateId, 'test-template');
     assert.equal(options.publicKey, 'test-public-key');
+    assert.equal(options.privateKey, 'test-private-key');
     assert.equal(templateParams.to_email, 'masjidunnoorjummamasjid@gmail.com');
     assert.equal(templateParams.expires_in_minutes, 5);
     sentOtp = templateParams.otp;
@@ -124,6 +126,7 @@ test('maps an EmailJS server-side restriction to a safe delivery error', async (
   process.env.EMAILJS_SERVICE_ID = 'test-service';
   process.env.EMAILJS_TEMPLATE_ID = 'test-template';
   process.env.EMAILJS_PUBLIC_KEY = 'test-public-key';
+  process.env.EMAILJS_PRIVATE_KEY = 'test-private-key';
 
   t.mock.method(emailjsSdk.default, 'send', async () => {
     const error = new Error('API access from server-side environments is disabled.');
